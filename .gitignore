@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.LRV
+*.THM
+*.csv
+*.gpx
+*.npz
+*.gpmf
+local.json
+camera

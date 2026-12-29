@@ -1,0 +1,121 @@
+"""bszzz Broadcast V4 companion HUD. No timing changes to the V2 signals."""
+from PIL import Image, ImageDraw, ImageFont
+from pathlib import Path
+from functools import lru_cache
+import numpy as np
+assets = Path(__file__).parent / 'assets'
+glyphs = {str(i): Image.open(assets / f'{i}.png').convert('L') for i in range(10)}
+S = 3
+
+def xy(*a):
+    return tuple((round(x * S) for x in a))
+
+@lru_cache(None)
+def font(n):
+    return ImageFont.truetype(str(assets / 'Montserrat_700Bold.ttf'), round(n * S))
+
+def label(d, x, y, s, n, c='#f1f1f7', anc='mm'):
+    d.text(xy(x, y), s, fill=c, font=font(n), anchor=anc)
+
+def line(d, a, b, c, w=1):
+    d.line(xy(*a, *b), fill=c, width=round(w * S))
+
+def circ(d, x, y, r, color=None, stroke=None, w=1):
+    d.ellipse(xy(x - r, y - r, x + r, y + r), fill=color, outline=stroke, width=round(w * S))
+
+@lru_cache(None)
+def digit(c, h):
+    a = glyphs[c]
+    return a.resize((round(S * h * a.width / a.height), round(h * S)), Image.Resampling.LANCZOS)
+
+def number(im, x, y, s, h, c):
+    widths = [h * (0.36 if a == '.' else 0.93) for a in s]
+    x -= sum(widths) / 2
+    for a, advance in zip(s, widths):
+        if a == '.':
+            circ(ImageDraw.Draw(im), x + advance / 2, y + h - h * 0.125, h * 0.125, c)
+        else:
+            mask = digit(a, h)
+            origin = round((x + advance / 2) * S - mask.width / 2)
+            im.paste(c, (origin, round(y * S), origin + mask.width, round(y * S) + mask.height), mask)
+        x += advance
+purple = '#d269ff'
+white = '#fcfafa'
+yellow = '#EAFF26'
+dark = '#14141d'
+body = '#181822'
+blue = '#5789cd'
+cx, cy, unit = (62, 64, 28)
+
+@lru_cache(maxsize=8)
+def panel(driver):
+    im = Image.new('RGB', xy(372, 128), body)
+    d = ImageDraw.Draw(im)
+    d.rectangle(xy(124, 0, 372, 38), fill=dark)
+    line(d, (138, 39), (357, 39), '#5789cd', 1.25)
+    with Image.open(assets / 'bszzz-bz.png') as src:
+        mark = src.convert('RGBA').resize(xy(36, 24), Image.Resampling.LANCZOS)
+    im.paste(mark, xy(139, 7), mark)
+    if font(20).getlength(driver) > 173 * S:
+        raise ValueError('车手名太长，请缩短昵称。')
+    label(d, 182, 18, driver, 20, white, 'lm')
+    line(d, (124, 15), (124, 113), '#383846', 0.7)
+    line(d, (226, 53), (226, 79), '#3e3e4e', 0.8)
+    label(d, 216, 71, 'KM/H', 11, '#d9d9e1', 'rm')
+    label(d, 349, 62, 'G', 17, '#db75ff')
+    label(d, 349, 78, 'AVG', 9, '#d9d9e1')
+    for r, col in [(0.5, '#393947'), (1, '#505063'), (1.5, '#8e8e9f')]:
+        circ(d, cx, cy, unit * r, None, col, 0.86 if r == 1.5 else 0.75)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        line(d, (cx + dx * 3, cy + dy * 3), (cx + dx * 42, cy + dy * 42), '#505063', 0.72)
+    circ(d, cx, cy, 1.05, '#a0a0b2')
+    label(d, cx, 11.5, 'BRAKE', 8.6, '#b6b6c6')
+    label(d, cx, 115.5, 'ACCEL', 8.6, '#b6b6c6')
+    return im
+side = 11 * S
+gx, gy = np.mgrid[-side:side + 1, -side:side + 1] / S
+halo = Image.new('RGBA', (2 * side + 1, 2 * side + 1), yellow)
+halo.putalpha(Image.fromarray(np.rint(64 * np.exp(-(gx ** 2 + gy ** 2) / 46)).astype('uint8')))
+trail = []
+for i in range(1, 91):
+    u = i / 90
+    trail.append((round(211 * u ** 1.3), round(S * (0.62 + 1.94 * u))))
+
+def panel_mask(size=(698, 240)):
+    mask = Image.new('L', (372 * 6, 128 * 6))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, mask.width - 1, mask.height - 1), radius=12 * 6, fill=255)
+    return mask.resize(size, Image.Resampling.LANCZOS)
+
+def draw(t, signals, driver='bszzz'):
+    im = panel(driver).copy()
+    d = ImageDraw.Draw(im)
+    ts = t + np.arange(-90, 1) / 60
+    xs = cx - unit * signals.sample('lateral', ts)
+    ys = cy + unit * signals.sample('longitudinal', ts)
+    # Keep the dot on the dial even when the measured load exceeds the scale.
+    scale = np.maximum(1.0, np.hypot(xs - cx, ys - cy) / (1.5 * unit))
+    xs = cx + (xs - cx) / scale
+    ys = cy + (ys - cy) / scale
+    layer = Image.new('L', xy(124, 128))
+    ld = ImageDraw.Draw(layer)
+    last = xy(xs[0], ys[0])
+    for i, (alpha, width) in enumerate(trail, 1):
+        pt = xy(xs[i], ys[i])
+        ld.line((last, pt), alpha, width)
+        if width >= 4:
+            x, y = pt
+            r = (width - 1) / 2
+            ld.ellipse((x - r, y - r, x + r, y + r), fill=alpha)
+        last = pt
+    im.paste(yellow, (0, 0, *layer.size), layer)
+    px, py = last
+    im.paste(halo, (px - side, py - side), halo)
+    circ(d, xs[-1], ys[-1], 6.1, body)
+    circ(d, xs[-1], ys[-1], 5.05, yellow)
+    number(im, 157, 52, f"{signals.sample('kmh', t):.0f}", 26 if signals.sample('kmh', t) < 99.5 else 18, white)
+    number(im, 285, 51, f"{signals.sample('average', t):.2f}", 28, purple)
+    xx = np.linspace(138, 358, 221)
+    yy = 114 - 16 * np.clip(signals.sample('average', t + np.linspace(-5, 0, 221)), 0, 1.75)
+    d.line([xy(a, b) for a, b in zip(xx, yy)], fill='#db75ff', width=round(S * 1.55), joint='curve')
+    circ(d, 358, yy[-1], 2.5, white)
+    return im

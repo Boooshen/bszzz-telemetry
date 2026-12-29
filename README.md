@@ -1,2 +1,61 @@
-# bszzz-telemetry
-bszzz · Neon V2 | GoPro karting telemetry HUD · GPS 车速、持续 G 值、荧光黄 G-G 图与 5 秒曲线
+# bszzz · Telemetry V2 Neon
+
+把 GoPro 卡丁车原片的车速、平面载荷和过去 5 秒的变化放进右下角。只需文件和起止时间，整段按原帧率更新，左下角留给 [Broadcast V4 计时器](https://github.com/Boooshen/bszzz-karting)。
+
+![右下角仪表，合成数据示意](preview.png)
+
+## 下次直接说
+
+> 读取 Boooshen/bszzz-telemetry 的 PROMPT.md，用 Neon V2 处理这段 GoPro 原片的 05:18–06:30。保持原画幅、帧率和现场声，只交付右下角带仪表的 MP4。
+
+替换时间即可。没有明确时间时，请先核实起止点。示例图使用合成信号，不包含车载画面或实际轨迹。
+
+[制作指令](PROMPT.md) · [示例配置](example.json) · [样式与算法](DESIGN.md) · [BZ 矢量标志](assets/bszzz-bz.svg)
+
+## 本地运行
+
+使用 Python 3.10+，确保终端可以运行 ffmpeg 和 ffprobe。默认使用带 libx264 的 FFmpeg。下载整个仓库并进入目录，或在 GitHub 上点击 **Use this template** 创建自己的副本。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 -m unittest -v
+python3 render.py "input.MP4" "lap.mp4" --start 05:18 --end 06:30
+```
+
+- 时间相对原片开头，支持秒、MM:SS、HH:MM:SS 和小数秒。输出文件名必须未被占用。
+- 想先看仪表可以使用下方第一条命令。第二条读取同一个 JSON 输出视频。命令行的起止时间优先于配置文件。
+- 适合固定帧率、横向、无旋转标记的 SDR BT.709 GoPro 原片。已用 HERO11 Black 的 GPS9 + ACCL 原片验证。GPS5 + GPSF 有兼容路径，其他机型需核实数据与时序。
+- 只处理指定区间。不会自动找最快圈，也不会将计时器或配乐加入视频。音频取第一条音轨重新编码为 AAC，保留现场内容。
+
+```bash
+python3 render.py "input.MP4" "check.png" --config example.json --preview --preview-at 05:40
+python3 render.py "input.MP4" "lap.mp4" --config example.json
+```
+
+Apple Silicon 可加 `--encoder hevc_videotoolbox` 使用本机 HEVC 编码器。若硬件不可用，改用默认的 `libx264`。昵称用 `--driver bszzz` 设置，默认使用随包的 BZ 标志。
+
+## 从 Mac 读取相机
+
+GoPro 使用 MTP 时可能不会作为磁盘显示。可用 macOS「图像捕捉」导入，或使用随附的可选工具。先接好相机、开机，确保只有一台 GoPro 连接。需要 Xcode Command Line Tools。
+
+```bash
+clang -fobjc-arc -framework Foundation -framework ImageCaptureCore camera.m -o camera
+./camera
+./camera GX010001.MP4
+```
+
+不带参数只列出文件，最后一条要换成相机上的实际文件名。工具只复制同名的单个 MP4 到当前目录，不删除相机文件。若连接权限受限，用图像捕捉或读卡器导入即可。不要先通过剪辑软件转码，转码可能丢失 gpmd 轨。
+
+## 数据边界
+
+- G AVG 是根据水平轨迹和速度估算的短时平均载荷。红绿灯、坑洼和机位摆动等造成的垂直冲击不在读数内，读数也不代表人体实测。
+- 脚本检查定位覆盖、断点和速度一致性。定位不足时请换用带有效 GPS 的原片。极短片段、静止和低速漂移可能使方向估计不可靠。
+- 输出只映射画面与首条音轨，不打包原始 GPS。原片、定位、私人配置和成片请放在本地。发布前仍需自行检查画面和声音。
+
+## 文件与来源
+
+`gpmf.py` 读取传感器，`signals.py` 对时和平滑，`hud.py` 绘制图层，`render.py` 合成视频。预览可用 `python3 -c "import test_template as t; t.preview('preview.png')"` 重建。
+
+使用 [bszzz-karting](https://github.com/Boooshen/bszzz-karting) 的计时数字和 BZ 视觉体系。Montserrat Bold 附 [SIL OFL](assets/OFL.txt)。格式参考 [GoPro GPMF](https://github.com/gopro/gpmf-parser)，车载转播设计灵感亦来自 [GuoKui 的计时模板](https://github.com/guokui12/f1-style-pole-lap-template-4-agents)。
