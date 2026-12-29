@@ -29,7 +29,7 @@ def preview(filename):
 
 class Tests(unittest.TestCase):
     def test_time(self):
-        self.assertEqual(seconds("06:30") - seconds("05:18"), 72)
+        self.assertEqual(seconds("00:40") - seconds("00:10"), 30)
         self.assertAlmostEqual(seconds("1:02:03.5"), 3723.5)
         with self.assertRaises(ValueError):
             seconds("4:65")

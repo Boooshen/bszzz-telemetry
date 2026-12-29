@@ -6,11 +6,17 @@
 
 ## 下次直接说
 
-> 读取 Boooshen/bszzz-telemetry 的 PROMPT.md，用 Neon V2 处理这段 GoPro 原片的 05:18–06:30。保持原画幅、帧率和现场声，只交付右下角带仪表的 MP4。
+> 读取 Boooshen/bszzz-telemetry 的 PROMPT.md，用 Neon V2 处理这段 GoPro 原片的 00:10–00:40。保持原画幅、帧率和现场声，只交付右下角带仪表的 MP4。
 
-替换时间即可。没有明确时间时，请先核实起止点。示例图使用合成信号，不包含车载画面或实际轨迹。
+示例时间为虚构区间，使用时请替换为本次起止时间。预览图由数学函数生成，未使用车载画面、真实车速、G 值或定位记录。
 
 [制作指令](PROMPT.md) · [示例配置](example.json) · [样式与算法](DESIGN.md) · [BZ 矢量标志](assets/bszzz-bz.svg)
+
+## 隐私与本地文件
+
+- 原片、成片、截图、录音和传感器数据只在本机处理。建议把它们放在仓库目录之外。
+- 调整默认值时，把 `example.json` 复制成 `local.json`，运行时使用 `--config local.json`。请保留公开的 `example.json` 和 `preview.png` 作为虚构示例。
+- `.gitignore` 默认只放行模板源码、文档和指定素材。Git 仍会跟踪已收录文件的修改，网页上传也不受这条规则保护。发布前请检查文件列表和提交署名。
 
 ## 本地运行
 
@@ -21,16 +27,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 -m unittest -v
-python3 render.py "input.MP4" "lap.mp4" --start 05:18 --end 06:30
+python3 render.py "input.MP4" "lap.mp4" --start 00:10 --end 00:40
 ```
 
 - 时间相对原片开头，支持秒、MM:SS、HH:MM:SS 和小数秒。输出文件名必须未被占用。
 - 想先看仪表可以使用下方第一条命令。第二条读取同一个 JSON 输出视频。命令行的起止时间优先于配置文件。
-- 适合固定帧率、横向、无旋转标记的 SDR BT.709 GoPro 原片。已用 HERO11 Black 的 GPS9 + ACCL 原片验证。GPS5 + GPSF 有兼容路径，其他机型需核实数据与时序。
+- 适合固定帧率、横向、无旋转标记的 SDR BT.709 GoPro 原片。已验证 GPS9 + ACCL 数据读取。GPS5 + GPSF 有兼容路径，其他机型需核实数据与时序。
 - 只处理指定区间。不会自动找最快圈，也不会将计时器或配乐加入视频。音频取第一条音轨重新编码为 AAC，保留现场内容。
 
 ```bash
-python3 render.py "input.MP4" "check.png" --config example.json --preview --preview-at 05:40
+python3 render.py "input.MP4" "check.png" --config example.json --preview --preview-at 00:20
 python3 render.py "input.MP4" "lap.mp4" --config example.json
 ```
 
