@@ -70,6 +70,11 @@ class Tests(unittest.TestCase):
     def test_panel(self):
         self.assertEqual(hud.panel_mask().getpixel((0, 0)), 0)
         pic = hud.draw(0, demo())
+        pixels = np.asarray(pic)
+        ice = np.all(pixels == (112, 214, 255), axis=2)
+        self.assertGreater(ice[51*hud.S:83*hud.S, 250*hud.S:].sum(), 100)
+        self.assertGreater(ice[90*hud.S:, 139*hud.S:].sum(), 100)
+        self.assertFalse(ice[:, :247*hud.S][:90*hud.S].any())
         self.assertGreater(np.all(np.asarray(pic) == (234, 255, 38), axis=2).sum(), 100)
 
 

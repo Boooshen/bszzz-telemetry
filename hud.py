@@ -39,7 +39,7 @@ def number(im, x, y, s, h, c):
             origin = round((x + advance / 2) * S - mask.width / 2)
             im.paste(c, (origin, round(y * S), origin + mask.width, round(y * S) + mask.height), mask)
         x += advance
-purple = '#d269ff'
+ice_blue = '#70D6FF'
 white = '#fcfafa'
 yellow = '#EAFF26'
 dark = '#14141d'
@@ -117,9 +117,9 @@ def draw(t, signals, driver=None):
     circ(d, xs[-1], ys[-1], 6.1, body)
     circ(d, xs[-1], ys[-1], 5.05, yellow)
     number(im, 187, 51, f"{signals.sample('kmh', t):.0f}", 31, white)
-    number(im, 309, 51, f"{signals.sample('average', t):.2f}", 31, purple)
+    number(im, 309, 51, f"{signals.sample('average', t):.2f}", 31, ice_blue)
     xx = np.linspace(139, 357, 221)
     yy = 119 - (9 if driver else 15) * np.clip(signals.sample('average', t + np.linspace(-5, 0, 221)), 0, 1.75)
-    d.line([xy(a, b) for a, b in zip(xx, yy)], fill='#db75ff', width=round(S * 1.55), joint='curve')
+    d.line([xy(a, b) for a, b in zip(xx, yy)], fill=ice_blue, width=round(S * 1.55), joint='curve')
     circ(d, 357, yy[-1], 2.5, white)
     return im

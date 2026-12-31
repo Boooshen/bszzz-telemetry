@@ -44,7 +44,7 @@ Apple Silicon 可加 `--encoder hevc_videotoolbox` 使用本机 HEVC 编码器�
 
 ## 与计时器搭配
 
-默认顶栏显示 **KM/H** 和 **G AVG**。两侧面板均按 372×128、12 像素圆角、左右镜像边距和相同基线缩放。姓名和 BZ 只在左下角的计时器出现。
+默认顶栏显示 **KM/H** 和 **G AVG**。车速用白色，G 值与 5 秒曲线固定为冰蓝色（`#70D6FF`），G-G 图保留荧光黄光点。紫色和绿色留给计时器的成绩提示。两侧面板均按 372×128、12 像素圆角、左右镜像边距和相同基线缩放。姓名和 BZ 只在左下角的计时器出现。
 
 1. 先用本模板读取 GoPro 原片，按所选时段生成 `lap.mp4`。保持 `show_driver` 为 `false`。
 2. 按 [计时器说明](https://github.com/Boooshen/bszzz-karting/blob/main/PROMPT.md) 从 `lap.mp4` 的第 0 帧重新标定四个计时点，再叠加计时器。
