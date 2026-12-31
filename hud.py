@@ -52,18 +52,22 @@ def panel(driver):
     im = Image.new('RGB', xy(372, 128), body)
     d = ImageDraw.Draw(im)
     d.rectangle(xy(124, 0, 372, 38), fill=dark)
-    line(d, (138, 39), (357, 39), '#5789cd', 1.25)
-    with Image.open(assets / 'bszzz-bz.png') as src:
-        mark = src.convert('RGBA').resize(xy(36, 24), Image.Resampling.LANCZOS)
-    im.paste(mark, xy(139, 7), mark)
-    if font(20).getlength(driver) > 173 * S:
-        raise ValueError('车手名太长，请缩短昵称。')
-    label(d, 182, 18, driver, 20, white, 'lm')
+    line(d, (139, 39), (357, 39), blue, 1)
+    # A paired dashboard leaves the driver's identity to the timer.
+    if driver:
+        with Image.open(assets / 'bszzz-bz.png') as src:
+            mark = src.convert('RGBA').resize(xy(24, 16), Image.Resampling.LANCZOS)
+        im.paste(mark, xy(139, 11), mark)
+        if font(20).getlength(driver) > 185 * S:
+            raise ValueError('车手名太长，请缩短昵称。')
+        label(d, 171, 18, driver, 20, white, 'lm')
+        label(d, 187, 93, 'KM/H', 10, '#d9d9e1')
+        label(d, 309, 93, 'G AVG', 10, '#d9d9e1')
+    else:
+        label(d, 187, 19, 'KM/H', 14, '#e0e0eb')
+        label(d, 309, 19, 'G AVG', 14, '#e0e0eb')
     line(d, (124, 15), (124, 113), '#383846', 0.7)
-    line(d, (226, 53), (226, 79), '#3e3e4e', 0.8)
-    label(d, 216, 71, 'KM/H', 11, '#d9d9e1', 'rm')
-    label(d, 349, 62, 'G', 17, '#db75ff')
-    label(d, 349, 78, 'AVG', 9, '#d9d9e1')
+    line(d, (247, 52), (247, 81), '#3e3e4e', 0.8)
     for r, col in [(0.5, '#393947'), (1, '#505063'), (1.5, '#8e8e9f')]:
         circ(d, cx, cy, unit * r, None, col, 0.86 if r == 1.5 else 0.75)
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -86,7 +90,7 @@ def panel_mask(size=(698, 240)):
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, mask.width - 1, mask.height - 1), radius=12 * 6, fill=255)
     return mask.resize(size, Image.Resampling.LANCZOS)
 
-def draw(t, signals, driver='bszzz'):
+def draw(t, signals, driver=None):
     im = panel(driver).copy()
     d = ImageDraw.Draw(im)
     ts = t + np.arange(-90, 1) / 60
@@ -112,10 +116,10 @@ def draw(t, signals, driver='bszzz'):
     im.paste(halo, (px - side, py - side), halo)
     circ(d, xs[-1], ys[-1], 6.1, body)
     circ(d, xs[-1], ys[-1], 5.05, yellow)
-    number(im, 157, 52, f"{signals.sample('kmh', t):.0f}", 26 if signals.sample('kmh', t) < 99.5 else 18, white)
-    number(im, 285, 51, f"{signals.sample('average', t):.2f}", 28, purple)
-    xx = np.linspace(138, 358, 221)
-    yy = 114 - 16 * np.clip(signals.sample('average', t + np.linspace(-5, 0, 221)), 0, 1.75)
+    number(im, 187, 51, f"{signals.sample('kmh', t):.0f}", 31, white)
+    number(im, 309, 51, f"{signals.sample('average', t):.2f}", 31, purple)
+    xx = np.linspace(139, 357, 221)
+    yy = 119 - (9 if driver else 15) * np.clip(signals.sample('average', t + np.linspace(-5, 0, 221)), 0, 1.75)
     d.line([xy(a, b) for a, b in zip(xx, yy)], fill='#db75ff', width=round(S * 1.55), joint='curve')
-    circ(d, 358, yy[-1], 2.5, white)
+    circ(d, 357, yy[-1], 2.5, white)
     return im

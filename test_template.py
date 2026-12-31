@@ -54,6 +54,19 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(data.sample("lateral", 12), -10 / 9.80665, places=2)
         self.assertAlmostEqual(data.sample("average", 12), 10 / 9.80665, places=2)
 
+    def test_identity_and_corners(self):
+        data = demo()
+        plain = np.asarray(hud.draw(0, data))
+        marked = np.asarray(hud.draw(0, data, "bszzz"))
+        self.assertFalse(np.array_equal(plain, marked))
+        self.assertTrue(np.array_equal(plain[:, :124 * hud.S], marked[:, :124 * hud.S]))
+        for size in [(372, 128), (698, 240)]:
+            mask = np.asarray(hud.panel_mask(size))
+            self.assertEqual(mask[0, 0], 0)
+            self.assertEqual(mask[size[1] // 2, size[0] // 2], 255)
+            self.assertTrue(np.array_equal(mask, mask[:, ::-1]))
+            self.assertTrue(np.array_equal(mask, mask[::-1, :]))
+
     def test_panel(self):
         self.assertEqual(hud.panel_mask().getpixel((0, 0)), 0)
         pic = hud.draw(0, demo())

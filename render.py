@@ -43,7 +43,7 @@ def render(source, dest, cfg, preview=False):
     if duration < 1 or end > float(video["duration"]) + .001:
         raise ValueError("请检查起止时间，至少选取 1 秒且不要超过原片。")
     size, x, y = layout(video["width"], video["height"])
-    driver = cfg.get("driver", "bszzz")
+    driver = cfg.get("driver", "bszzz") if cfg.get("show_driver", False) else None
     encoder = cfg.get("encoder", "libx264")
     if encoder not in ("libx264", "hevc_videotoolbox"):
         raise ValueError("encoder 可用 libx264 或 hevc_videotoolbox。")
@@ -111,12 +111,14 @@ def main():
     parser.add_argument("--start")
     parser.add_argument("--end")
     parser.add_argument("--driver")
+    parser.add_argument("--show-driver", action="store_true", default=None,
+                        help="仅单独使用遥测时，显式开启车手名和标志")
     parser.add_argument("--encoder", choices=["libx264", "hevc_videotoolbox"])
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--preview-at")
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
-    for key in ("start", "end", "encoder", "driver", "preview_at"):
+    for key in ("start", "end", "encoder", "driver", "show_driver", "preview_at"):
         if getattr(args, key) is not None:
             cfg[key] = getattr(args, key)
     if not {"start", "end"} <= cfg.keys():

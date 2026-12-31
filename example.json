@@ -1,6 +1,6 @@
 {
   "start": "00:10",
   "end": "00:40",
-  "driver": "bszzz",
+  "show_driver": false,
   "encoder": "libx264"
 }
