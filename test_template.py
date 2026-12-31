@@ -24,7 +24,18 @@ def preview(filename):
     mask = hud.panel_mask()
     panel = hud.draw(0, demo()).resize(mask.size, Image.Resampling.LANCZOS)
     panel.putalpha(mask)
-    panel.save(filename)
+    # Swatches below the synthetic preview are a key for the README only.
+    key = Image.new("RGB", hud.xy(372, 42), hud.body)
+    for i, (g, _) in enumerate(hud.G_STOPS):
+        hud.number(key, 31 + 62 * i, 9, f"{g:.2f}", 14, hud.g_color(g))
+    for x in range(18 * hud.S, 354 * hud.S):
+        g = (x - 18 * hud.S) * 1.5 / (336 * hud.S - 1)
+        key.paste(hud.g_color(g), (x, 30 * hud.S, x + 1, 33 * hud.S))
+    height = round(panel.height * 42 / 128)
+    sheet = Image.new("RGBA", (panel.width, panel.height + 12 + height))
+    sheet.paste(panel, (0, 0))
+    sheet.paste(key.resize((panel.width, height), Image.Resampling.LANCZOS), (0, panel.height + 12))
+    sheet.save(filename)
 
 
 class Tests(unittest.TestCase):
@@ -67,12 +78,29 @@ class Tests(unittest.TestCase):
             self.assertTrue(np.array_equal(mask, mask[:, ::-1]))
             self.assertTrue(np.array_equal(mask, mask[::-1, :]))
 
+    def test_g_color(self):
+        self.assertEqual(hud.g_color(.8), (112, 214, 255))
+        self.assertEqual(hud.g_color(-.1), hud.g_color(0))
+        self.assertEqual(hud.g_color(2), hud.g_color(1.5))
+        colors = np.array([hud.g_color(g) for g in np.linspace(0, 1.5, 1501)])
+        self.assertLessEqual(np.abs(np.diff(colors, axis=0)).max(), 1)
+        self.assertTrue(np.all(np.diff(colors[:, 0]) <= 0))
+        self.assertTrue(np.all(np.diff(colors[:, 2]) >= 0))
+        self.assertTrue(np.all(colors[:, 0] < colors[:, 1]))
+        self.assertTrue(np.all(colors[:, 1] < colors[:, 2]))
+
     def test_panel(self):
         self.assertEqual(hud.panel_mask().getpixel((0, 0)), 0)
         pic = hud.draw(0, demo())
         pixels = np.asarray(pic)
         ice = np.all(pixels == (112, 214, 255), axis=2)
-        self.assertGreater(ice[51*hud.S:83*hud.S, 250*hud.S:].sum(), 100)
+        data = demo()
+        for level in (.15, .5, .8, 1., 1.3, 1.5, 1.75):
+            data.average[:] = level
+            current = np.asarray(hud.draw(0, data))
+            digits = current[51*hud.S:83*hud.S, 250*hud.S:]
+            self.assertGreater(np.all(digits == hud.g_color(level), axis=2).sum(), 100)
+            self.assertTrue(np.array_equal(current[:, :124*hud.S], pixels[:, :124*hud.S]))
         self.assertGreater(ice[90*hud.S:, 139*hud.S:].sum(), 100)
         self.assertFalse(ice[:, :247*hud.S][:90*hud.S].any())
         self.assertGreater(np.all(np.asarray(pic) == (234, 255, 38), axis=2).sum(), 100)

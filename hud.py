@@ -1,5 +1,5 @@
 """bszzz Broadcast V4 companion HUD. No timing changes to the V2 signals."""
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 from pathlib import Path
 from functools import lru_cache
 import numpy as np
@@ -46,6 +46,31 @@ dark = '#14141d'
 body = '#181822'
 blue = '#5789cd'
 cx, cy, unit = (62, 64, 28)
+
+# Only the G digits change color. Use the unrounded, already filtered
+# reading for a continuous response without extra latency or threshold jumps.
+G_STOPS = (
+    (0.0, '#C1CFDC'),
+    (0.5, '#A4D3F2'),
+    (0.8, ice_blue),
+    (1.0, '#44C0FF'),
+    (1.3, '#239FFF'),
+    (1.5, '#1594FF'),
+)
+_G_RGB = tuple((g, ImageColor.getrgb(color)) for g, color in G_STOPS)
+
+
+def g_color(value):
+    g0, c0 = _G_RGB[0]
+    if value <= g0:
+        return c0
+    for g1, c1 in _G_RGB[1:]:
+        if value <= g1:
+            u = (value - g0) / (g1 - g0)
+            return tuple(round(a + u * (b - a)) for a, b in zip(c0, c1))
+        g0, c0 = g1, c1
+    return c0
+
 
 @lru_cache(maxsize=8)
 def panel(driver):
@@ -117,7 +142,8 @@ def draw(t, signals, driver=None):
     circ(d, xs[-1], ys[-1], 6.1, body)
     circ(d, xs[-1], ys[-1], 5.05, yellow)
     number(im, 187, 51, f"{signals.sample('kmh', t):.0f}", 31, white)
-    number(im, 309, 51, f"{signals.sample('average', t):.2f}", 31, ice_blue)
+    avg = signals.sample('average', t)
+    number(im, 309, 51, f"{avg:.2f}", 31, g_color(avg))
     xx = np.linspace(139, 357, 221)
     yy = 119 - (9 if driver else 15) * np.clip(signals.sample('average', t + np.linspace(-5, 0, 221)), 0, 1.75)
     d.line([xy(a, b) for a, b in zip(xx, yy)], fill=ice_blue, width=round(S * 1.55), joint='curve')
